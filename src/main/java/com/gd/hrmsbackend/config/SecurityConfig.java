@@ -25,9 +25,7 @@ public class SecurityConfig {
         http
                 .csrf(AbstractHttpConfigurer::disable)
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/api/employees/**").permitAll()
-
-                        .requestMatchers("/api/auth/**").permitAll() // 允许所有人访问认证接口 (保持不变)
+                        .requestMatchers("/api/**").permitAll()
                         .anyRequest().authenticated() // 其他所有请求需要认证
                 );
         return http.build();

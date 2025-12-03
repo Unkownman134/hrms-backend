@@ -1,17 +1,18 @@
 package com.gd.hrmsbackend.controller;
 
+import com.gd.hrmsbackend.model.dto.ClockInRequest;
 import com.gd.hrmsbackend.model.entity.AttendanceRecord;
 import com.gd.hrmsbackend.service.AttendanceRecordService;
-import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
+import java.util.List;
 
 /**
- * P1/DS5: 考勤记录的管理接口
- * 供员工APP打卡、员工和部门经理查询。
+ * R13: 员工考勤打卡接口
  */
 @RestController
 @RequestMapping("/api/attendance")
@@ -23,56 +24,48 @@ public class AttendanceRecordController {
         this.attendanceRecordService = attendanceRecordService;
     }
 
-    // --- 打卡接口：员工APP打卡 ---\r\n
     /**
-     * POST /api/attendance/clock-in
-     * P1: 员工上班打卡 (APP)
-     * 注意：RequestBody 中不再需要 ShiftRuleID。
+     * POST /api/attendance/clock
+     * 员工打卡接口：第一次调用是上班，第二次调用是下班。
      */
-    @PostMapping("/clock-in")
-    public ResponseEntity<AttendanceRecord> clockIn(@RequestBody AttendanceRecord record) {
-        // 假设 record 中至少有 EmpID, ClockInTime
-        LocalTime clockTime = record.getClockInTime() != null ? record.getClockInTime() : LocalTime.now();
-        AttendanceRecord updatedRecord = attendanceRecordService.processClock(
-                record.getEmpId(),
-                clockTime,
-                true // isClockIn = true
-        );
-        return ResponseEntity.ok(updatedRecord);
-    }
+    @PostMapping("/clock")
+    public ResponseEntity<AttendanceRecord> clock(@RequestBody ClockInRequest request) {
 
-    /**
-     * POST /api/attendance/clock-out
-     * P1: 员工下班打卡 (APP)
-     * 注意：RequestBody 中不再需要 ShiftRuleID。
-     */
-    @PostMapping("/clock-out")
-    public ResponseEntity<AttendanceRecord> clockOut(@RequestBody AttendanceRecord record) {
-        // 假设 record 中至少有 EmpID, ClockOutTime
-        LocalTime clockTime = record.getClockOutTime() != null ? record.getClockOutTime() : LocalTime.now();
-        AttendanceRecord updatedRecord = attendanceRecordService.processClock(
-                record.getEmpId(),
-                clockTime,
-                false // isClockIn = false
-        );
-        return ResponseEntity.ok(updatedRecord);
-    }
-
-    // --- 查询接口：当日打卡报告 ---
-    /**
-     * GET /api/attendance/daily?empId=1&date=2025-11-30
-     * P1: 查询员工当日打卡报告 (供员工/部门经理查看)
-     */
-    @GetMapping("/daily")
-    public ResponseEntity<AttendanceRecord> getDailyAttendance(
-            @RequestParam Integer empId,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date) {
-
-        AttendanceRecord record = attendanceRecordService.getDailyAttendance(empId, date);
-        if (record != null) {
-            return ResponseEntity.ok(record);
-        } else {
-            return ResponseEntity.notFound().build();
+        // 1. 基础校验
+        if (request.getEmpId() == null) {
+            return ResponseEntity.badRequest().body(null);
         }
+
+        // 2. 获取当前时间/日期 (如果请求体中没有提供，则使用服务器时间)
+        LocalTime clockTime = request.getClockTime() != null ? request.getClockTime() : LocalTime.now();
+        LocalDate clockDate = LocalDate.now();
+
+        try {
+            // 3. 调用核心打卡逻辑
+            AttendanceRecord record = attendanceRecordService.processClock(
+                    request.getEmpId(),
+                    clockTime,
+                    clockDate
+            );
+
+            // 4. 返回成功响应
+            return ResponseEntity.status(HttpStatus.CREATED).body(record);
+
+        } catch (Exception e) {
+            // 捕获业务逻辑异常
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(new AttendanceRecord() {{
+                setStatus("错误: " + e.getMessage());
+            }});
+        }
+    }
+
+    /**
+     * GET /api/attendance/{empId}
+     * 查询员工考勤记录
+     */
+    @GetMapping("/{empId}")
+    public ResponseEntity<List<AttendanceRecord>> getRecordsByEmpId(@PathVariable Integer empId) {
+        List<AttendanceRecord> records = attendanceRecordService.getRecordsByEmpId(empId);
+        return ResponseEntity.ok(records);
     }
 }

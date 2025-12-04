@@ -47,8 +47,8 @@ public class EmployeeService extends ServiceImpl<EmployeeMapper, Employee> {
         }
 
         QueryWrapper<Employee> wrapper = new QueryWrapper<>();
-        // 假设 Employee 实体中 PositionID 字段对应的数据库列名是 "PositionID"
-        wrapper.eq("PositionID", positionId);
+        // 假设 Employee 实体中 PosID 字段对应的数据库列名是 "PosID"
+        wrapper.eq("PosID", positionId);
 
         // 使用 MyBatis-Plus 的 list 方法执行查询
         return list(wrapper);

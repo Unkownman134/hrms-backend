@@ -35,6 +35,15 @@ public class CandidateController {
         if (cand.getName() == null || cand.getName().trim().isEmpty()) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("候选人姓名不能为空！");
         }
+
+        if (cand.getGender() == null || (!cand.getGender().equals("男") && !cand.getGender().equals("女"))) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("候选人性别必须为 '男' 或 '女'！");
+        }
+
+        if (cand.getPhone() == null || cand.getPhone().trim().isEmpty()) {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("联系电话不能为空！");
+        }
+
         if (cand.getResult() == null || !RESULTS.contains(cand.getResult())) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("面试结果必须为 '录用', '淘汰' 或 '待定'！");
         }

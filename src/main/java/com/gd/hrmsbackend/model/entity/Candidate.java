@@ -26,6 +26,9 @@ public class Candidate {
     @TableField("Phone")
     private String phone;
 
+    @TableField("Gender")
+    private String gender;
+
     // Email: varchar, 唯一 (邮箱)
     @TableField("Email")
     private String email;

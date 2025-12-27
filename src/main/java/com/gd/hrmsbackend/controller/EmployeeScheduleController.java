@@ -13,10 +13,6 @@ import org.springframework.web.bind.annotation.*;
 import java.time.LocalDate;
 import java.util.List;
 
-/**
- * R6: 员工排班的管理接口
- * ✨ 修复版：支持带参数的过滤查询，防止数据重复返回
- */
 @RestController
 @RequestMapping("/api/schedules")
 public class EmployeeScheduleController {
@@ -33,11 +29,6 @@ public class EmployeeScheduleController {
         this.shiftRuleService = shiftRuleService;
     }
 
-    /**
-     * 🌟 修正后的主查询接口
-     * GET /api/schedules?empId=1&startDate=2025-12-01&endDate=2025-12-31
-     * 如果带了参数，就按条件查；如果不带参数，才查全部。
-     */
     @GetMapping
     public ResponseEntity<List<EmployeeSchedule>> getSchedules(
             @RequestParam(required = false) Integer empId,
@@ -46,7 +37,6 @@ public class EmployeeScheduleController {
 
         QueryWrapper<EmployeeSchedule> wrapper = new QueryWrapper<>();
 
-        // 只有当参数不为空时，才增加查询条件
         if (empId != null) {
             wrapper.eq("EmpID", empId);
         }
@@ -65,13 +55,8 @@ public class EmployeeScheduleController {
         return ResponseEntity.ok(schedules);
     }
 
-    /**
-     * POST /api/schedules
-     * 新增排班记录
-     */
     @PostMapping
     public ResponseEntity<?> addSchedule(@RequestBody EmployeeSchedule schedule) {
-        // 1. 校验外键是否存在
         if (employeeService.getById(schedule.getEmpId()) == null) {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("错误：员工ID " + schedule.getEmpId() + " 不存在");
         }
@@ -79,7 +64,6 @@ public class EmployeeScheduleController {
             return ResponseEntity.status(HttpStatus.BAD_REQUEST).body("错误：班次规则ID " + schedule.getShiftRuleId() + " 不存在");
         }
 
-        // 2. 检查是否重复排班 (同一人同一天只能有一个排班)
         QueryWrapper<EmployeeSchedule> existsWrapper = new QueryWrapper<>();
         existsWrapper.eq("EmpID", schedule.getEmpId())
                 .eq("ScheduleDate", schedule.getScheduleDate());
@@ -93,10 +77,6 @@ public class EmployeeScheduleController {
         return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).body("排班保存失败");
     }
 
-    /**
-     * DELETE /api/schedules/{scheduleId}
-     * 删除排班
-     */
     @DeleteMapping("/{scheduleId}")
     public ResponseEntity<String> deleteSchedule(@PathVariable Integer scheduleId) {
         if (employeeScheduleService.removeById(scheduleId)) {
@@ -104,6 +84,4 @@ public class EmployeeScheduleController {
         }
         return ResponseEntity.status(HttpStatus.NOT_FOUND).body("未找到该排班记录");
     }
-
-    // --- 移除原有的 /filter 接口，直接合并到主路径中 ---
 }

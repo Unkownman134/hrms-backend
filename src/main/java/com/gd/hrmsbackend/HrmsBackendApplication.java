@@ -5,7 +5,7 @@ import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 
 @SpringBootApplication
-@MapperScan("com.gd.hrmsbackend.mapper") // 扫描 Mapper 接口
+@MapperScan("com.gd.hrmsbackend.mapper")
 public class HrmsBackendApplication {
 
     public static void main(String[] args) {
